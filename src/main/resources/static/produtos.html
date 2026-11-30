@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Baozi Store - Gerenciamento de Produtos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f9f9f9; color: #333; }
+        h1 { color: #5cb85c; margin-top: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { padding: 8px; width: 300px; box-sizing: border-box; }
+        button { padding: 10px 15px; background-color: #5cb85c; color: white; border: none; cursor: pointer; margin-right: 5px; }
+        button:hover { opacity: 0.9; }
+        .btn-danger { background-color: #d9534f; }
+        .btn-warning { background-color: #f0ad4e; color: white; }
+        .btn-secondary { background-color: #6c757d; text-decoration: none; display: inline-block; padding: 8px 12px; color: white; font-size: 14px; border-radius: 4px; margin-bottom: 20px; }
+        .btn-secondary:hover { opacity: 0.9; color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 30px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <!-- Botão de retorno ao index -->
+    <a href="index.html" class="btn-secondary">← Voltar ao Início</a>
+
+    <h1 id="titulo-form">Cadastro de Produtos - Baozi Store</h1>
+
+    <!-- Campo oculto para controlar o ID quando estiver editando -->
+    <input type="hidden" id="produto-id">
+
+    <div class="form-group">
+        <label for="nome">Nome do Produto:</label>
+        <input type="text" id="nome" placeholder="Digite o nome do produto">
+    </div>
+    <div class="form-group">
+        <label for="preco">Preço (R$):</label>
+        <input type="number" step="0.01" id="preco" placeholder="0.00">
+    </div>
+    <div class="form-group">
+        <label for="estoque">Em Estoque:</label>
+        <select id="estoque">
+            <option value="true">Sim</option>
+            <option value="false">Não</option>
+        </select>
+    </div>
+    
+    <button id="btn-salvar" onclick="salvarProduto()">Cadastrar Produto</button>
+    <button id="btn-cancelar" onclick="limparFormulario()" style="display:none; background-color: #6c757d;">Cancelar</button>
+
+    <h2>Lista de Produtos Cadastrados</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Preço</th>
+                <th>Em Estoque</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tabela-produtos">
+            <!-- Dados preenchidos via JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        const apiUrl = 'http://localhost:8080/produtos';
+
+        async function carregarProdutos() {
+            try {
+                const resposta = await fetch(apiUrl);
+                const produtos = await resposta.json();
+                
+                const tbody = document.getElementById('tabela-produtos');
+                tbody.innerHTML = '';
+
+                produtos.forEach(produto => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${produto.id}</td>
+                        <td>${produto.nome}</td>
+                        <td>R$ ${Number(produto.preco).toFixed(2)}</td>
+                        <td>${produto.estoque ? 'Sim' : 'Não'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="prepararEdicao(${produto.id}, '${produto.nome}', ${produto.preco}, ${produto.estoque})">Editar</button>
+                            <button class="btn-danger" onclick="deletarProduto(${produto.id})">Excluir</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (erro) {
+                console.error('Erro ao carregar produtos:', erro);
+            }
+        }
+
+        async function salvarProduto() {
+            const id = document.getElementById('produto-id').value;
+            const nome = document.getElementById('nome').value;
+            const preco = document.getElementById('preco').value;
+            const estoque = document.getElementById('estoque').value === 'true';
+
+            if (!nome || !preco) {
+                alert('Por favor, preencha o nome e o preço!');
+                return;
+            }
+
+            const produtoData = { nome, preco: parseFloat(preco), estoque };
+            const metodo = id ? 'PUT' : 'POST';
+            const url = id ? `${apiUrl}/${id}` : apiUrl;
+
+            try {
+                const resposta = await fetch(url, {
+                    method: metodo,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(produtoData)
+                });
+
+                if (resposta.ok) {
+                    alert(id ? 'Produto atualizado com sucesso!' : 'Produto cadastrado com sucesso!');
+                    limparFormulario();
+                    carregarProdutos();
+                } else {
+                    alert('Erro ao salvar produto.');
+                }
+            } catch (erro) {
+                console.error('Erro:', erro);
+                alert('Erro de conexão com o servidor.');
+            }
+        }
+
+        function prepararEdicao(id, nome, preco, estoque) {
+            document.getElementById('produto-id').value = id;
+            document.getElementById('nome').value = nome;
+            document.getElementById('preco').value = preco;
+            document.getElementById('estoque').value = estoque.toString();
+            
+            document.getElementById('titulo-form').innerText = 'Editar Produto - Baozi Store';
+            document.getElementById('btn-salvar').innerText = 'Salvar Alterações';
+            document.getElementById('btn-cancelar').style.display = 'inline-block';
+        }
+
+        function limparFormulario() {
+            document.getElementById('produto-id').value = '';
+            document.getElementById('nome').value = '';
+            document.getElementById('preco').value = '';
+            document.getElementById('estoque').value = 'true';
+            
+            document.getElementById('titulo-form').innerText = 'Cadastro de Produtos - Baozi Store';
+            document.getElementById('btn-salvar').innerText = 'Cadastrar Produto';
+            document.getElementById('btn-cancelar').style.display = 'none';
+        }
+
+        async function deletarProduto(id) {
+            if (!confirm('Tem certeza que deseja excluir este produto?')) return;
+
+            try {
+                const resposta = await fetch(`${apiUrl}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (resposta.ok) {
+                    alert('Produto excluído com sucesso!');
+                    carregarProdutos();
+                } else {
+                    alert('Erro ao excluir produto.');
+                }
+            } catch (erro) {
+                console.error('Erro:', erro);
+                alert('Erro de conexão com o servidor.');
+            }
+        }
+
+        carregarProdutos();
+    </script>
+
+</body>
+</html>

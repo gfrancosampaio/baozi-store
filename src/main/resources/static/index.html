@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Baozi Store - Menu Principal</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 60px; text-align: center; background-color: #f9f9f9; color: #333; }
+        h1 { color: #333; margin-bottom: 10px; }
+        p { color: #666; margin-bottom: 40px; }
+        .menu-container { display: flex; justify-content: center; gap: 20px; }
+        .card { 
+            background: white; padding: 30px; border-radius: 8px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); width: 200px; text-decoration: none; color: #333;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .card h3 { margin-top: 0; }
+        .btn-cliente { border-top: 4px solid #d9534f; }
+        .btn-produto { border-top: 4px solid #5cb85c; }
+        .btn-pedido { border-top: 4px solid #f0ad4e; }
+    </style>
+</head>
+<body>
+
+    <h1>Baozi Store</h1>
+    <p>Selecione o módulo que deseja gerenciar:</p>
+
+    <div class="menu-container">
+        <a href="clientes.html" class="card btn-cliente">
+            <h3>Clientes</h3>
+            <p>Gerenciar cadastro de clientes</p>
+        </a>
+        <a href="produtos.html" class="card btn-produto">
+            <h3>Produtos</h3>
+            <p>Gerenciar catálogo e estoque</p>
+        </a>
+        <a href="pedidos.html" class="card btn-pedido">
+            <h3>Pedidos</h3>
+            <p>Registrar e consultar pedidos</p>
+        </a>
+    </div>
+
+</body>
+</html>

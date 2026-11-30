@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Baozi Store - Gerenciamento de Pedidos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f9f9f9; color: #333; }
+        h1 { color: #f0ad4e; margin-top: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        select, input { padding: 8px; width: 300px; box-sizing: border-box; }
+        button { padding: 10px 15px; background-color: #5cb85c; color: white; border: none; cursor: pointer; margin-right: 5px; }
+        button:hover { opacity: 0.9; }
+        .btn-danger { background-color: #d9534f; }
+        .btn-warning { background-color: #f0ad4e; color: white; }
+        .btn-secondary { background-color: #6c757d; text-decoration: none; display: inline-block; padding: 8px 12px; color: white; font-size: 14px; border-radius: 4px; margin-bottom: 20px; }
+        .btn-secondary:hover { opacity: 0.9; color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 30px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+    <!-- Botão de retorno ao index -->
+    <a href="index.html" class="btn-secondary">← Voltar ao Início</a>
+
+    <h1 id="titulo-form">Cadastro de Pedidos - Baozi Store</h1>
+
+    <!-- Campo oculto para controlar o ID quando estiver editando -->
+    <input type="hidden" id="pedido-id">
+
+    <div class="form-group">
+        <label for="clienteId">Cliente:</label>
+        <select id="clienteId">
+            <option value="">Selecione um cliente...</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="produtoId">Produto:</label>
+        <select id="produtoId">
+            <option value="">Selecione um produto...</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="quantidade">Quantidade:</label>
+        <input type="number" id="quantidade" min="1" value="1">
+    </div>
+    
+    <button id="btn-salvar" onclick="salvarPedido()">Realizar Pedido</button>
+    <button id="btn-cancelar" onclick="limparFormulario()" style="display:none; background-color: #6c757d;">Cancelar</button>
+
+    <h2>Lista de Pedidos Realizados</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID do Pedido</th>
+                <th>ID Cliente</th>
+                <th>ID Produto</th>
+                <th>Quantidade</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tabela-pedidos">
+            <!-- Dados preenchidos via JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        const apiPedidos = 'http://localhost:8080/pedidos';
+        const apiClientes = 'http://localhost:8080/clientes';
+        const apiProdutos = 'http://localhost:8080/produtos';
+
+        async function carregarSelects() {
+            try {
+                // Carregar Clientes
+                const resClientes = await fetch(apiClientes);
+                const clientes = await resClientes.json();
+                const selectCliente = document.getElementById('clienteId');
+                selectCliente.innerHTML = '<option value="">Selecione um cliente...</option>';
+                clientes.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = `${c.id} - ${c.nome}`;
+                    selectCliente.appendChild(opt);
+                });
+
+                // Carregar Produtos
+                const resProdutos = await fetch(apiProdutos);
+                const produtos = await resProdutos.json();
+                const selectProduto = document.getElementById('produtoId');
+                selectProduto.innerHTML = '<option value="">Selecione um produto...</option>';
+                produtos.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = `${p.id} - ${p.nome} (R$ ${p.preco})`;
+                    selectProduto.appendChild(opt);
+                });
+            } catch (erro) {
+                console.error('Erro ao carregar selects:', erro);
+            }
+        }
+
+        async function carregarPedidos() {
+            try {
+                const resposta = await fetch(apiPedidos);
+                const pedidos = await resposta.json();
+                
+                const tbody = document.getElementById('tabela-pedidos');
+                tbody.innerHTML = '';
+
+                pedidos.forEach(pedido => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${pedido.id}</td>
+                        <td>${pedido.clienteId}</td>
+                        <td>${pedido.produtoId}</td>
+                        <td>${pedido.quantidade}</td>
+                        <td>
+                            <button class="btn-warning" onclick="prepararEdicao(${pedido.id}, ${pedido.clienteId}, ${pedido.produtoId}, ${pedido.quantidade})">Editar</button>
+                            <button class="btn-danger" onclick="deletarPedido(${pedido.id})">Excluir</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (erro) {
+                console.error('Erro ao carregar pedidos:', erro);
+            }
+        }
+
+        async function salvarPedido() {
+            const id = document.getElementById('pedido-id').value;
+            const clienteId = document.getElementById('clienteId').value;
+            const produtoId = document.getElementById('produtoId').value;
+            const quantidade = document.getElementById('quantidade').value;
+
+            if (!clienteId || !produtoId || !quantidade) {
+                alert('Por favor, preencha todos os campos!');
+                return;
+            }
+
+            const pedidoData = { 
+                clienteId: parseInt(clienteId), 
+                produtoId: parseInt(produtoId), 
+                quantidade: parseInt(quantidade) 
+            };
+
+            const metodo = id ? 'PUT' : 'POST';
+            const url = id ? `${apiPedidos}/${id}` : apiPedidos;
+
+            try {
+                const resposta = await fetch(url, {
+                    method: metodo,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(pedidoData)
+                });
+
+                if (resposta.ok) {
+                    alert(id ? 'Pedido atualizado com sucesso!' : 'Pedido realizado com sucesso!');
+                    limparFormulario();
+                    carregarPedidos();
+                } else {
+                    alert('Erro ao salvar pedido.');
+                }
+            } catch (erro) {
+                console.error('Erro:', erro);
+                alert('Erro de conexão com o servidor.');
+            }
+        }
+
+        function prepararEdicao(id, clienteId, produtoId, quantidade) {
+            document.getElementById('pedido-id').value = id;
+            document.getElementById('clienteId').value = clienteId;
+            document.getElementById('produtoId').value = produtoId;
+            document.getElementById('quantidade').value = quantidade;
+            
+            document.getElementById('titulo-form').innerText = 'Editar Pedido - Baozi Store';
+            document.getElementById('btn-salvar').innerText = 'Salvar Alterações';
+            document.getElementById('btn-cancelar').style.display = 'inline-block';
+        }
+
+        function limparFormulario() {
+            document.getElementById('pedido-id').value = '';
+            document.getElementById('clienteId').value = '';
+            document.getElementById('produtoId').value = '';
+            document.getElementById('quantidade').value = '1';
+            
+            document.getElementById('titulo-form').innerText = 'Cadastro de Pedidos - Baozi Store';
+            document.getElementById('btn-salvar').innerText = 'Realizar Pedido';
+            document.getElementById('btn-cancelar').style.display = 'none';
+        }
+
+        async function deletarPedido(id) {
+            if (!confirm('Tem certeza que deseja excluir este pedido?')) return;
+
+            try {
+                const resposta = await fetch(`${apiPedidos}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (resposta.ok) {
+                    alert('Pedido excluído com sucesso!');
+                    carregarPedidos();
+                } else {
+                    alert('Erro ao excluir pedido.');
+                }
+            } catch (erro) {
+                console.error('Erro:', erro);
+                alert('Erro de conexão com o servidor.');
+            }
+        }
+
+        // Inicialização
+        carregarSelects();
+        carregarPedidos();
+    </script>
+
+</body>
+</html>
